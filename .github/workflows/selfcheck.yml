@@ -20,12 +20,38 @@ jobs:
       - name: Syntax
         run: node --check index.js
 
-      - name: Self-check (synthetic runtime dir)
+      - name: Self-check against a synthetic runtime dir
+        env:
+          DSH_HOME: ${{ runner.temp }}/dsh-home
         run: |
-          export DSH_HOME="$(mktemp -d)"
           mkdir -p "$DSH_HOME/agent-hub"
-          echo '{"version":1,"agents":{}}' > "$DSH_HOME/agent-hub/stats.json"
-          : > "$DSH_HOME/agent-hub/runs.jsonl"
-          echo '{"version":1,"threads":{}}' > "$DSH_HOME/agent-hub/sessions.json"
-          echo '{"version":1,"items":[]}' > "$DSH_HOME/agent-hub/board.json"
+          python - "$DSH_HOME/agent-hub" <<'PY'
+          import json, sys, time
+          d = sys.argv[1]
+          now = int(time.time() * 1000)
+          rows = [{
+              'id': 'ci-%d' % i, 'agentId': 'opencode', 'agentName': 'OpenCode',
+              'model': 'demo', 'status': 'done',
+              'prompt': 'p' * 200, 'output': 'o' * 2000,
+              'thread': '', 'owner': '', 'sessionId': 'ses_ci', 'sessionMode': 'new',
+              'cost': 0.0001, 'tokens': {'input': 10, 'output': 5, 'reasoning': 0},
+              'warnings': None, 'error': None, 'exitCode': 0,
+              'startedAt': now - i * 1000, 'finishedAt': now - i * 1000 + 500,
+              'truncated': False, 'cwd': '/tmp',
+          } for i in range(3)]
+          open(d + '/runs.jsonl', 'w').write('\n'.join(json.dumps(r) for r in rows))
+          json.dump({'version': 1, 'agents': {'opencode': {'runs': 3}}}, open(d + '/stats.json', 'w'))
+          json.dump({'version': 1, 'threads': {}}, open(d + '/sessions.json', 'w'))
+          json.dump({'version': 1, 'items': []}, open(d + '/board.json', 'w'))
+          PY
           python selfcheck.py "$DSH_HOME"
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Entry point resolves
+        run: node --input-type=module -e "import('./index.js').then(m => { if (typeof m.apply !== 'function' || !m.name) { console.error('bad exports'); process.exit(1) } })"

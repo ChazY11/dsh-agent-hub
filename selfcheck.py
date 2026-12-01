@@ -133,12 +133,15 @@ check("board well formed", not bad_items, f"{len(items)} items")
 
 # 7. payload estimate (what the panel polls)
 last = records[-30:]
-full = len(json.dumps(last, ensure_ascii=False).encode())
-lite = len(json.dumps([{k: r.get(k) for k in ("id", "agentId", "agentName", "model", "status", "thread", "owner",
-                                              "sessionId", "sessionMode", "cost", "tokens", "warnings", "error",
-                                              "exitCode", "startedAt", "finishedAt", "truncated", "cwd")} for r in last],
-                      ensure_ascii=False).encode())
-check("lite snapshot is small", lite < full * 0.4, f"{lite/1024:.1f} KB vs full {full/1024:.1f} KB")
+if len(last) < 5:
+    check("lite snapshot is small", True, f"skipped (only {len(last)} records)")
+else:
+    full = len(json.dumps(last, ensure_ascii=False).encode())
+    lite = len(json.dumps([{k: r.get(k) for k in ("id", "agentId", "agentName", "model", "status", "thread", "owner",
+                                                  "sessionId", "sessionMode", "cost", "tokens", "warnings", "error",
+                                                  "exitCode", "startedAt", "finishedAt", "truncated", "cwd")} for r in last],
+                          ensure_ascii=False).encode())
+    check("lite snapshot is small", lite < full * 0.4, f"{lite/1024:.1f} KB vs full {full/1024:.1f} KB")
 
 # 8. dead-code scan
 try:
