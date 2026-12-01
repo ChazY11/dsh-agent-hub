@@ -4,6 +4,12 @@ A [DeepSeek Harness](https://github.com/deepseek-ai/dsh) plugin that turns the C
 
 > 中文文档：[README.zh.md](README.zh.md)
 
+[![selfcheck](https://github.com/ChazY11/dsh-agent-hub/actions/workflows/selfcheck.yml/badge.svg)](https://github.com/ChazY11/dsh-agent-hub/actions/workflows/selfcheck.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![runs](https://img.shields.io/badge/real%20runs-430%20%C2%B7%2094.4%25-brightgreen)](#what-this-has-actually-run)
+
+![pipeline](docs/pipeline.svg)
+
 ## Why another multi-agent tool
 
 Most multi-agent dashboards are *separate apps*: you leave your editor, open a TUI or a web panel, and manage sessions there.
@@ -37,6 +43,8 @@ This is not a demo. 430 runs over 43 days on one machine (2026-10-21 → 2026-12
 The failures are in there too: 12 timeouts, 8 errors, 4 cancellations. That distribution is why `verify` exists per step, why a refusal gets retried once, and why a run can be cancelled rather than waited out.
 
 ## What it does
+
+Three commands with real output, if you would rather see it than read it: [docs/demo.md](docs/demo.md).
 
 | Capability | Detail |
 |---|---|

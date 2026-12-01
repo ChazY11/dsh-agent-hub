@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 410" width="880" height="410" role="img" aria-label="Agent Hub pipeline: you, the hub, a brain that plans, a critic from another model family, parallel worktrees, verification, merge and the board">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8b949e"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1f6feb"/>
+    </marker>
+  </defs>
+
+  <style>
+    .box { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1.5; }
+    .box-strong { fill: #ddf4ff; stroke: #54aeff; stroke-width: 1.5; }
+    .box-dim { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .t { font: 13px -apple-system, "Segoe UI", Roboto, sans-serif; fill: #1f2328; }
+    .t-sm { font: 11.5px -apple-system, "Segoe UI", Roboto, sans-serif; fill: #57606a; }
+    .t-w { font: 600 13.5px -apple-system, "Segoe UI", Roboto, sans-serif; fill: #0a3069; }
+    .ln { stroke: #8b949e; stroke-width: 1.4; fill: none; }
+    .ln-hi { stroke: #1f6feb; stroke-width: 1.6; fill: none; }
+    .r { rx: 8; }
+  </style>
+
+  <!-- you -->
+  <rect class="box r" x="30" y="30" width="110" height="38"/>
+  <text class="t" x="85" y="54" text-anchor="middle">you</text>
+  <path class="ln" d="M140 49 H196" marker-end="url(#a)"/>
+  <text class="t-sm" x="168" y="41" text-anchor="middle">sentence</text>
+
+  <!-- hub -->
+  <rect class="box-strong r" x="200" y="30" width="150" height="38"/>
+  <text class="t-w" x="275" y="54" text-anchor="middle">agent_hub</text>
+  <path class="ln" d="M275 68 V96" marker-end="url(#a)"/>
+
+  <!-- brain -->
+  <rect class="box r" x="200" y="96" width="150" height="38"/>
+  <text class="t" x="275" y="120" text-anchor="middle">brain · codex / kimi</text>
+  <path class="ln" d="M350 115 H416" marker-end="url(#a)"/>
+  <path class="ln" d="M275 134 V162" marker-end="url(#a)"/>
+
+  <!-- plan -->
+  <rect class="box r" x="420" y="96" width="150" height="38"/>
+  <text class="t" x="495" y="114" text-anchor="middle">JSON plan</text>
+  <text class="t-sm" x="495" y="128" text-anchor="middle">steps + verify</text>
+
+  <!-- critic -->
+  <rect class="box r" x="200" y="162" width="150" height="38"/>
+  <text class="t" x="275" y="180" text-anchor="middle">critic</text>
+  <text class="t-sm" x="275" y="194" text-anchor="middle">another model family</text>
+  <path class="ln" d="M350 181 H495 V138" marker-end="url(#a)"/>
+  <text class="t-sm" x="410" y="175">block or revise</text>
+
+  <!-- plan to parallel steps -->
+  <path class="ln" d="M495 134 V222"/>
+  <path class="ln" d="M220 222 H570"/>
+  <path class="ln" d="M220 222 V246" marker-end="url(#a)"/>
+  <path class="ln" d="M395 222 V246" marker-end="url(#a)"/>
+  <path class="ln" d="M570 222 V246" marker-end="url(#a)"/>
+
+  <rect class="box-dim r" x="150" y="246" width="140" height="42"/>
+  <text class="t" x="220" y="265" text-anchor="middle">worktree s1</text>
+  <text class="t-sm" x="220" y="280" text-anchor="middle">hand executes</text>
+
+  <rect class="box-dim r" x="325" y="246" width="140" height="42"/>
+  <text class="t" x="395" y="265" text-anchor="middle">worktree s2</text>
+  <text class="t-sm" x="395" y="280" text-anchor="middle">hand executes</text>
+
+  <rect class="box-dim r" x="500" y="246" width="140" height="42"/>
+  <text class="t" x="570" y="265" text-anchor="middle">worktree s3</text>
+  <text class="t-sm" x="570" y="280" text-anchor="middle">hand executes</text>
+
+  <!-- steps to merge -->
+  <path class="ln" d="M220 288 V330 H300"/>
+  <path class="ln" d="M395 288 V330"/>
+  <path class="ln" d="M570 288 V330 H460"/>
+  <path class="ln" d="M300 330 H316" marker-end="url(#a)"/>
+
+  <rect class="box r" x="320" y="309" width="170" height="42"/>
+  <text class="t" x="405" y="328" text-anchor="middle">verify → merge --no-ff</text>
+  <text class="t-sm" x="405" y="343" text-anchor="middle">in order · conflicts kept</text>
+
+  <path class="ln-hi" d="M490 330 H546" marker-end="url(#ab)"/>
+  <rect class="box-strong r" x="550" y="309" width="140" height="42"/>
+  <text class="t-w" x="620" y="335" text-anchor="middle">board</text>
+
+  <text class="t-sm" x="30" y="382">Each step owns a git worktree, an agent session, and a token/cost record. A step that fails verification blocks the merge.</text>
+</svg>
