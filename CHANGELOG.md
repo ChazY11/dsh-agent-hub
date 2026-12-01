@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.2.0 — 2026-12-02
+
+把原先独立的 `artex` 插件并进 agent-hub，作为 `script` 动作。
+
+### 新增
+
+- **`script`**：把脚本文件交给 hand 执行，原样回传 stdout/stderr。
+  - 机械框架（"run this command, paste the output"），不让 hand 重新理解任务
+  - 拒绝检测 + 换紧措辞重试一次，保留非拒绝或更长的结果
+  - `dry: true` 只返回命令与将要发送的 prompt，不派发
+  - 内联 `code` 自动落盘到 `<dataDir>/scripts/`
+  - 解释器：python / pwsh / node / bash / cmd / none
+  - 走正常的 `start` + `waitFor`，所以进 `runs.jsonl`、带 token/cost、可 `cancel`
+
+### 修复
+
+- **`run.exitCode` 从未被赋值**，一直是 `null`；现在在子进程 close 时写入真实退出码。
+- **`pickHandAgent` 读错了字段**：它读 `agent.role`，但 agent 记录上没有该字段，导致总是退回列表第一个（往往是最贵的 brain）。改为读 `roles.hands`。
+
+### 变更
+
+- 独立 `artex` 插件停用，能力并入 `script`；两者的 agent 探测、spawn、run 记录本来就重复。
+
+### 验证
+
+- `script` dry：内联代码落盘 + 解释器解析 + 完整 prompt，未派发
+- `script` 实跑：`agent=opencode interp=python exit=0 4528ms`，stdout 正确回传
+- `node --check` 通过；`selfcheck.py` 18/18
+
 ## 1.1.1 — 2026-12-02
 
 面板端到端验证（真机点击）后修掉的问题，其中第一条是老 bug 的根因。

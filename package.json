@@ -1,6 +1,6 @@
 {
   "name": "@local/agent-hub",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "One command center for the local AI agents on this computer: discover them, run them, hand tasks over, and share a task board.",

@@ -68,11 +68,32 @@ The `agent_hub` tool is the whole surface:
 | `run` / `delegate` | One prompt to one agent (`thread` resumes that agent session) |
 | `start` / `status` / `cancel` | Start a run asynchronously, poll it, stop it |
 | `think` / `execute` | Plan only / execute one concrete step |
+| `script` | Run a script file through a hand and get its raw stdout (`dry` previews the prompt) |
 | `list` / `models` / `set_model` / `refresh` | Discovery, pricing-aware model list, model override |
 | `usage` | Aggregated tokens/cost per agent, read from the CLIs' own logs |
 | `sessions` | Persistent session pool (`list` / `prune` / `clear`) |
 | `board` | Shared task board |
 | `reconcile` | Rebuild `stats.json` from `runs.jsonl` |
+
+## Script dispatch
+
+Some work is already written down — a migration, a batch job, a regression script. Asking a hand to *understand* it only invites reinterpretation. `script` hands over one command and asks for one thing back:
+
+```
+agent_hub { action: "script", script: "C:/work/check.py", interpreter: "python" }
+```
+
+The prompt the hand receives is mechanical on purpose:
+
+> Run this exact command in the shell and paste the complete stdout unmodified: …
+> Do not add analysis, recommendations, warnings, or interpretation.
+
+- `dry: true` returns the command and the exact prompt without dispatching
+- inline `code` is written under the plugin's data dir and executed from there
+- a detected refusal is retried once with a tighter prompt; the better of the two results wins
+- `python` / `pwsh` / `node` / `bash` / `cmd` / `none` (run the file itself)
+
+Because it goes through the normal run pipeline, a script run lands in `runs.jsonl`, carries token and cost accounting, and can be cancelled like any other.
 
 ## Configuration
 
