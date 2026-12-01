@@ -21,6 +21,31 @@ Both must pass. `selfcheck.py` validates the runtime data contract (`runs.jsonl`
 - **Output handling.** Agent output can be hundreds of KB. Parse event streams incrementally instead of buffering, or a long run will lose its answer to a truncation.
 - **Anything that writes to `runs.jsonl`.** Use `commitRun()` so stats and history move together. Two paths writing separately is how the counters drifted.
 
+## Two requirements that fail silently
+
+Both were learned the hard way; neither produces a useful error at first.
+
+1. **A tool definition must declare `output`.** `ctx.tools.register({ name, description, parameters, execute })` is not enough — the plugin activates but the tool never appears, with only a generic "1 entry did not activate". Include:
+
+   ```js
+   output: {
+     schema: { type: 'object', additionalProperties: true, properties: { ok: { type: 'boolean' }, summary: { type: 'string' } } },
+     render: (_args, value) => [{ type: 'text', text: String(value && value.summary) }],
+   }
+   ```
+
+   To see the real reason, toggle the entry and read the diagnostic:
+   `plugin_manager set_plugin target=include:<id> enabled=false` then `enabled=true`.
+
+2. **Never write a BOM into `~/.dsh/profiles/<profile>/package.json`.** A UTF-8 BOM (EF BB BF) makes the profile fail to parse, so newly linked plugins are silently never loaded — and `plugin_manager list_plugins` returns `Unexpected token '\uFEFF'`. Check with the first three bytes, write UTF-8 without BOM:
+
+   ```js
+   const raw = fs.readFileSync(file)
+   if (raw[0] === 0xEF && raw[1] === 0xBB && raw[2] === 0xBF) {
+     fs.writeFileSync(file, raw.toString('utf8').replace(/^\uFEFF/), 'utf8')
+   }
+   ```
+
 ## Reporting an adapter break
 
 Include:
