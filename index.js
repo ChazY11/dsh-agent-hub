@@ -4604,22 +4604,34 @@ function summarizeUsage(result) {
 
 function buildTool(hub) {
   const agentIds = () => hub.agents.map((agent) => agent.id)
+  // Experimental surfaces stay in the code and on the panel, but only reach the
+  // tool when someone opts in: a wide, half-used tool is harder to pick up than
+  // a narrow one, and it dilutes what this plugin is actually good at.
+  const experimental = Boolean(hub.config && hub.config.experimental)
+  const actions = [
+    'list', 'status', 'usage', 'models', 'set_model', 'refresh',
+    'auto', 'pipeline', 'pipeline-status', 'pipeline-cancel',
+    'think', 'execute', 'script', 'run', 'delegate', 'start', 'cancel',
+    'board', 'sessions', 'reconcile',
+  ]
+  if (experimental) actions.push('mission', 'memory', 'skill', 'eval')
   return {
     name: 'agent_hub',
     description:
-      'Command center for the AI agents installed on this computer, arranged as BRAIN (strong reasoning models with quota, default Codex and Kimi), HANDS (cheap/free executors for simple or tedious work, default OpenCode and WorkBuddy) and the orchestrator (you, DeepSeek Harness). ' +
-      'Typical flow: "pipeline" runs the whole loop in one call — a brain plans, the [EXECUTE] steps are dispatched to the hands, and results come back aggregated (board task included). ' +
-      'Or use the individual actions: "think" asks a brain for a plan; "execute" gives a hand one concrete task; "delegate" is the generic handoff; "list" shows agents with their role; "models" lists an agent\'s models with authoritative free/paid pricing from models.dev (default: opencode); "run" sends a raw prompt; "board" reads/updates the shared task board; "refresh" re-detects agents; "cancel" stops a run. ' +
-      'OpenCode runs report their real cost in every result (cost=$0.0000 means the model was free). ' +
-      'Long runs may take minutes: pass wait=false to return the run id immediately and poll with "list".',
+      'The local agent team on this machine: a brain plans, hands execute, you orchestrate. '
+      + 'Start with action "list" to see which agents exist. '
+      + 'Use "auto" when a task should be planned, reviewed, executed in parallel and verified without you driving each step — one goal, everything else default. '
+      + '"pipeline" is the same loop with explicit control; "think"/"execute"/"run" are single handoffs; '
+      + '"script" hands one command to a hand and returns its raw stdout. '
+      + 'Long runs may take minutes: pass wait=false and poll with "status" or "pipeline-status".',
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
         action: {
           type: 'string',
-          enum: ['list', 'status', 'usage', 'models', 'set_model', 'run', 'start', 'think', 'execute', 'script', 'pipeline', 'pipeline-status', 'pipeline-cancel', 'delegate', 'board', 'refresh', 'cancel', 'sessions', 'reconcile', 'mission', 'memory', 'skill', 'eval'],
-          description: 'pipeline = one-call loop: brain plans (JSON) → plan review → verifier + router + parallel steps on hands → aggregated result. start = start a run asynchronously (returns runId immediately). status = read one run by id. pipeline-status/pipeline-cancel = poll/cancel a background pipeline. usage = aggregated tokens/cost per agent. models = list models with pricing. set_model = persist a model choice. think = brain plan only. execute = one task on a hand. script = run a script file through a hand and get its raw stdout (mechanical framing, refusal retry, dry mode). run = raw prompt (pass thread to resume that agent session). delegate = handoff with board. list = agents(roles), runs and board. sessions = persistent session pool. board = shared task board. refresh = re-detect agents. cancel = stop a run.',
+          enum: actions,
+          description: 'list = agents with roles, recent runs and the board. auto = one goal, all defaults, runs in the background (pass wait=true to block). pipeline = the same loop with explicit control (brain, hands, steps, worktree, reviews). think = plan only. execute = one task on a hand. script = run a file through a hand and return its raw stdout (dry previews the prompt). run = raw prompt (thread resumes that agent session). delegate = handoff with board. start = asynchronous run (returns runId immediately). status = one run by id. cancel = stop a run. pipeline-status/pipeline-cancel = poll or stop a background pipeline. usage = tokens/cost per agent. models/set_model = pricing and overrides. refresh = re-detect agents. sessions = persistent session pool. board = shared task board. reconcile = rebuild stats from the run history.',
         },
         runId: {
           type: 'string',
@@ -5016,6 +5028,32 @@ function buildTool(hub) {
             ok: true,
             summary: 'Detected: ' + snapshot.agents.map((agent) => agent.id + (agent.available ? '' : ' (missing)')).join(', '),
             agents: snapshot.agents,
+          }
+        }
+
+        if (action === 'auto') {
+          const goal = String(input.prompt || '')
+          if (!goal.trim()) throw new Error('auto needs a goal in `prompt`')
+          // Everything else stays default: brain, hands, step count, plan review,
+          // worktree and diff review all resolve from config on their own.
+          const options = { cwd: input.cwd, timeoutMs: input.timeoutMs }
+          if (input.wait === true) {
+            const result = await hub.pipeline(goal, options)
+            return {
+              ok: result.ok,
+              summary: summarizePipeline(result),
+              pipeline: result,
+              runs: result.steps ? result.steps.map((step) => step.run) : [],
+              board: hub.board.snapshot(),
+            }
+          }
+          const entry = hub.startPipeline(goal, options)
+          return {
+            ok: true,
+            summary: 'Auto pipeline started: ' + entry.id
+              + '\nBrain, hands, steps and reviews are all defaults.'
+              + '\nPoll with action="pipeline-status" pipelineId="' + entry.id + '".',
+            pipelineId: entry.id,
           }
         }
 

@@ -21,6 +21,21 @@ you: "把这个目录拆成三个模块，顺带补测试"
   └─ board                      → shared task board, visible to every session
 ```
 
+## What this has actually run
+
+This is not a demo. 430 runs over 43 days on one machine (2026-10-21 → 2026-12-02), on that machine's own code:
+
+| | |
+|---|---|
+| Runs | 430 |
+| Completed | 406 (94.4%) |
+| Executor split | OpenCode 351 · WorkBuddy 29 · Kimi 23 · Codex 19 · Ollama 8 |
+| Median wall time | 36s (p90 167s, longest 24 min) |
+| Total spend | **$0.50 for the whole period** |
+| Input tokens | 701k |
+
+The failures are in there too: 12 timeouts, 8 errors, 4 cancellations. That distribution is why `verify` exists per step, why a refusal gets retried once, and why a run can be cancelled rather than waited out.
+
 ## What it does
 
 | Capability | Detail |
@@ -152,6 +167,23 @@ CI runs the same script on every push (`.github/workflows/selfcheck.yml`).
 | Ollama (`qwen3:8b`) | local brain; usage from the HTTP API |
 
 Agent CLIs change often. Adapter breakage is the most likely kind of issue — open one with the CLI version and the failing command line.
+
+## Related work
+
+The DSH ecosystem is large (~4000 plugins, ~197 of them in orchestration), and a few projects overlap with this one. The closest:
+
+- [dsh-ensemble](https://github.com/star-chase/dsh-ensemble) — dispatcher agent, team of specialists, one shared task table, high-risk approval gates
+- [dsh-pipeline-executor](https://dsh-plugins.tech/plugins/plugin.discovery.598da3ce0899db53a43b7e2b) — multi-agent pipeline execution
+- [dsh-cybernetics](https://github.com/MarchLiu/dsh-cybernetics) — durable background rounds, executor substrate
+
+What Agent Hub combines that we have not seen together elsewhere:
+
+1. **Plan review across model families.** The brain drafts, a critic from a *different* family reviews it, and an unresolved blocker or major stops the run before any file is touched.
+2. **Worktree-isolated parallel execution** with ordered `--no-ff` merge, and a conflict path that keeps the worktree instead of discarding it.
+3. **Per-run accounting read back from each CLI's own logs**, not estimated from prompt length.
+4. **Script dispatch** — handing a hand one command instead of a task description, so the work is executed rather than reinterpreted.
+
+If you only need scheduling plus a task board, dsh-ensemble is a good fit and offers approval gates this plugin does not. We would rather point that out than pretend the space is empty.
 
 ## Status
 

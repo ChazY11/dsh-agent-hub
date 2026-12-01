@@ -9,3 +9,6 @@
         # command execution working; DSH still holds the outer permission layer.
         sandboxModes:
           codex: danger-full-access
+        # Off by default: mission / memory / skill / eval stay in the code and on
+        # the panel, but they are not part of the tool surface until opted in.
+        experimental: false

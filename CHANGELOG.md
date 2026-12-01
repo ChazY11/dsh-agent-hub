@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.3.0 — 2026-12-02
+
+收窄工具面，把已经做出来的东西讲清楚。这一版不新增编排能力。
+
+### 新增
+
+- **`auto`**：一句话目标，brain / hands / 步数 / 评审全部走默认，后台运行并返回 `pipelineId`；`wait: true` 则同步等结果。实测 26.0s / $0.0031 / 一步验收通过。
+- `docs/demo.md`：三条命令的真实输出，可直接对照复现。
+
+### 变更
+
+- **工具面从 23 个 action 收到 20 个**：`mission` / `memory` / `skill` / `eval` 不再进入工具的 enum。代码和 HTTP 路由都保留，面板不受影响；需要时把 `config.experimental` 设为 `true` 即可重新暴露。
+- **主描述重写**：从罗列 action 改为"什么时候该用哪个"，细节交给 action 自己的 `description`。原来那段 1300 字符的功能清单已删除。
+
+### 文档
+
+- README 新增 **What this has actually run**：430 次运行 / 43 天 / 94.4% 完成率 / 中位 36s / 全期花费 $0.50，含 12 次超时、8 次错误、4 次取消的失败分布。
+- README 新增 **Related work**：点名 `dsh-ensemble`、`dsh-pipeline-executor`、`dsh-cybernetics`，说明本插件组合出的四点差异，并直接写明"只要调度和看板的话，dsh-ensemble 更合适"。
+
+### 验证
+
+- `auto` 实跑：26.0s，`verify=passed`，board 任务落盘
+- `node --check` 通过；`selfcheck.py` 18/18；GitHub Actions success
+
 ## 1.2.0 — 2026-12-02
 
 把原先独立的 `artex` 插件并进 agent-hub，作为 `script` 动作。
