@@ -1,0 +1,11 @@
+- insert:
+    - id: agent-hub
+      name: '@local/agent-hub'
+      config:
+        timeoutMs: 300000
+        # Codex's own Windows sandbox needs to rewrite the ACL of
+        # ~/.codex/.sandbox-bin, which the DSH file sandbox denies (error 5:
+        # SetNamedSecurityInfoW). Running Codex without its inner sandbox keeps
+        # command execution working; DSH still holds the outer permission layer.
+        sandboxModes:
+          codex: danger-full-access

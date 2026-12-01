@@ -1,0 +1,29 @@
+# Runtime and user data must never be committed
+node_modules/
+*.log
+*.jsonl
+sessions.json
+board.json
+stats.json
+models.json
+model-lists.json
+memory.json
+missions.json
+skills.json
+evals.json
+eval-results.json
+
+# Local-only artifacts
+_backup-*/
+.ah-probe/
+.worktrees/
+*.tmp
+*.bak*
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+__pycache__/
+*.pyc

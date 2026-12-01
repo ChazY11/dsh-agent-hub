@@ -1,0 +1,149 @@
+# Agent Hub
+
+A [DeepSeek Harness](https://github.com/deepseek-ai/dsh) plugin that turns the CLI coding agents already installed on your machine into one team: **brains** that plan, **hands** that execute, and you (DSH) orchestrating — without leaving the conversation.
+
+> 中文文档：[README.zh.md](README.zh.md)
+
+## Why another multi-agent tool
+
+Most multi-agent dashboards are *separate apps*: you leave your editor, open a TUI or a web panel, and manage sessions there.
+
+Agent Hub is a **plugin inside the harness you are already talking to**. One sentence in chat starts the whole loop — plan, review, parallel execution, verification, merge, task board — and the result lands in the same conversation. No second window, no session handoff.
+
+```
+you: "把这个目录拆成三个模块，顺带补测试"
+  │
+  ├─ brain  (Codex / Kimi)      → JSON plan with steps + verify conditions
+  ├─ critic (the other family)  → review the plan, block on blockers
+  ├─ hands  (OpenCode / WorkBuddy) → run steps in parallel git worktrees
+  ├─ verifier                   → fileExists / fileContains / command exit code
+  ├─ merge                      → --no-ff back to the base branch
+  └─ board                      → shared task board, visible to every session
+```
+
+## What it does
+
+| Capability | Detail |
+|---|---|
+| **Agent discovery** | Finds installed `codex`, `kimi`, `opencode`, `workbuddy`/`codebuddy`, `ollama`, `claude`, `gemini`, `zcode` |
+| **Role routing** | `brain` / `hands` are config, not hardcoded; each step is routed by type |
+| **Structured plans** | A brain returns strict JSON (`goal` + `steps[{id,action,agent,dependsOn,verify}]`), with a text fallback |
+| **Plan review** | An independent critic from another model family reviews the draft; unresolved blocker/major stops execution |
+| **Parallel execution** | Dependency DAG, up to N concurrent steps, same agent serialized |
+| **Worktree isolation** | Each parallel step gets its own git worktree + branch, then `git merge --no-ff` in order; conflicts keep the worktree and mark the pipeline blocked |
+| **Verification** | `fileExists` / `fileContains` / `command` with explicit `shell`, hardened against workspace shims |
+| **Budgets** | Per-pipeline cost and time caps, per-step token limit |
+| **Session reuse** | Same `thread` resumes the agent session (OpenCode / Codex / Kimi / WorkBuddy) |
+| **Usage accounting** | Per-run tokens and cost, read back from each CLI's own session logs by session id |
+| **Shared board** | Task board with per-item CAS, reload-before-write so concurrent DSH sessions don't clobber each other |
+
+## Requirements
+
+- A [DeepSeek Harness](https://github.com/deepseek-ai/dsh) profile (the plugin loads through Cordis patches).
+- At least one agent CLI on `PATH` or in its usual install location. Nothing is bundled.
+
+## Install
+
+```bash
+# 1. put this folder somewhere stable
+git clone <this repo> ~/.dsh/plugins/agent-hub
+
+# 2. register it in your profile's package.json
+#    "dependencies": { "@local/agent-hub": "link:/absolute/path/to/agent-hub" }
+#    "dsh": { "profile": { "bundles": ["@local/agent-hub"] } }
+
+# 3. install and reload
+pnpm install --dir ~/.dsh/profiles/<your-profile>
+```
+
+The bundle patch (`cordis.patch.yml`) inserts the plugin with defaults; override any of them from your profile's `cordis.patch.yml`.
+
+## Usage
+
+The `agent_hub` tool is the whole surface:
+
+| action | purpose |
+|---|---|
+| `pipeline` | Full loop: brain plans → review → hands execute → verify → merge → board |
+| `run` / `delegate` | One prompt to one agent (`thread` resumes that agent session) |
+| `start` / `status` / `cancel` | Start a run asynchronously, poll it, stop it |
+| `think` / `execute` | Plan only / execute one concrete step |
+| `list` / `models` / `set_model` / `refresh` | Discovery, pricing-aware model list, model override |
+| `usage` | Aggregated tokens/cost per agent, read from the CLIs' own logs |
+| `sessions` | Persistent session pool (`list` / `prune` / `clear`) |
+| `board` | Shared task board |
+| `reconcile` | Rebuild `stats.json` from `runs.jsonl` |
+
+## Configuration
+
+```yaml
+- id: agent-hub
+  config:
+    timeoutMs: 300000          # 60000–900000, clamped
+    maxParallel: 2             # concurrent steps in a batch
+    maxConcurrentRuns: 4       # global run cap
+    perAgentRuns: 2            # per-agent run cap
+    taskBudgetUsd: 2
+    taskMaxMs: 900000
+    worktree: auto             # auto | always | off
+    planReview: auto           # auto | always | off
+    planReviewRounds: 2
+    diffReview: auto
+    stepTokenLimit: 0
+    sessionTtlDays: 7
+    roles:
+      brain: [codex, kimi]
+      hands: [opencode, workbuddy]
+    models:
+      opencode: opencode/deepseek-v4.1-flash-free#max
+    sandboxModes:              # see the Codex note below
+      codex: danger-full-access
+```
+
+## A note on Codex and the Windows sandbox
+
+On Windows, Codex in `workspace-write` mode rewrites the ACL of `~/.codex/.sandbox-bin` (`SetNamedSecurityInfoW`). When DSH itself runs under a file sandbox, that call is denied and **every command Codex tries to run fails with error 5** — the agent still answers, but it cannot touch the filesystem.
+
+This plugin's default bundle patch therefore sets `sandbox_mode="danger-full-access"` for Codex. DSH still holds the outer permission layer. If you want Codex's own sandbox back, drop the `sandboxModes` entry and allow it to modify that directory — the two sandboxes do not currently compose on Windows.
+
+## Data, logs and privacy
+
+- Runtime state lives in `<DSH_HOME>/agent-hub/` (`runs.jsonl`, `stats.json`, `sessions.json`, `board.json`, `models.json`).
+- `runs.jsonl` stores **prompts and outputs verbatim**, and `sessions.json` stores agent session ids. Treat that directory as sensitive; it is in `.gitignore` for a reason.
+- Usage numbers are read from each CLI's own local logs (Codex rollouts, Kimi `wire.jsonl`, CodeBuddy session files). Nothing is uploaded anywhere by this plugin.
+
+## Self-check
+
+```bash
+python selfcheck.py          # 18 checks: syntax, data contract, payload size, dead code
+```
+
+CI runs the same script on every push (`.github/workflows/selfcheck.yml`).
+
+## Tested with
+
+| Agent | Notes |
+|---|---|
+| Codex CLI 0.163.x | plan + review + execution; usage from `token_usage_record` |
+| Kimi Code (`kimi-code/k3`) | plan + review; session id parsed from stderr |
+| OpenCode (`deepseek-v4-pro`, `*-free`) | main executor; cost/tokens from the JSON event stream |
+| WorkBuddy / CodeBuddy | execution; usage from `providerData.rawUsage` |
+| Ollama (`qwen3:8b`) | local brain; usage from the HTTP API |
+
+Agent CLIs change often. Adapter breakage is the most likely kind of issue — open one with the CLI version and the failing command line.
+
+## Status
+
+Version 1.1.1. Experimental and unused-in-practice surfaces (Mission runner, project memory, skill replay, golden evals) are kept in the code but collapsed in the UI and marked experimental. Expect the core pipeline path to be the stable part.
+
+## Publishing
+
+The package name is intentionally `@local/agent-hub` so it works as a local `link:` dependency. To publish, rename it and keep `cordis.patch.yml` in sync:
+
+```bash
+sed -i 's/@local\/agent-hub/your-name/g' package.json cordis.patch.yml
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

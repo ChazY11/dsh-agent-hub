@@ -1,0 +1,31 @@
+name: selfcheck
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Syntax
+        run: node --check index.js
+
+      - name: Self-check (synthetic runtime dir)
+        run: |
+          export DSH_HOME="$(mktemp -d)"
+          mkdir -p "$DSH_HOME/agent-hub"
+          echo '{"version":1,"agents":{}}' > "$DSH_HOME/agent-hub/stats.json"
+          : > "$DSH_HOME/agent-hub/runs.jsonl"
+          echo '{"version":1,"threads":{}}' > "$DSH_HOME/agent-hub/sessions.json"
+          echo '{"version":1,"items":[]}' > "$DSH_HOME/agent-hub/board.json"
+          python selfcheck.py "$DSH_HOME"
