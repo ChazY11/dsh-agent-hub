@@ -59,6 +59,16 @@ except Exception:
 check("package.json version", bool(version), version)
 check("CHANGELOG mentions version", version in changelog, f"looking for {version}")
 
+# README drifts silently; make it fail loudly instead.
+try:
+    with open(os.path.join(HERE, "README.md"), encoding="utf-8") as f:
+        readme_head = f.read()
+    declared = re.search(r"^Version (\d+\.\d+\.\d+)", readme_head, re.M)
+    check("README version matches package.json", bool(declared) and declared.group(1) == version,
+          f"README says {declared.group(1) if declared else 'nothing'}, package says {version}")
+except Exception as e:
+    check("README version matches package.json", False, str(e))
+
 # 3. runs.jsonl
 records = []
 parse_errors = 0

@@ -1,4 +1,4 @@
-# Agent Hub
+﻿# Agent Hub
 
 A [DeepSeek Harness](https://github.com/deepseek-ai/dsh) plugin that turns the CLI coding agents already installed on your machine into one team: **brains** that plan, **hands** that execute, and you (DSH) orchestrating — without leaving the conversation.
 
@@ -195,7 +195,7 @@ If you only need scheduling plus a task board, dsh-ensemble is a good fit and of
 
 ## Status
 
-Version 1.1.1. Experimental and unused-in-practice surfaces (Mission runner, project memory, skill replay, golden evals) are kept in the code but collapsed in the UI and marked experimental. Expect the core pipeline path to be the stable part.
+Version 1.3.0. Four surfaces — the Mission runner, project memory, skill replay and golden evals — are still experimental: they stay in the code and on the panel, but they are not part of the tool surface unless you set `config.experimental: true`. The core pipeline path is the stable part.
 
 ## Publishing
 
