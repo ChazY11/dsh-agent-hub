@@ -2,6 +2,7 @@
   "name": "@local/agent-hub",
   "version": "1.3.0",
   "private": true,
+      "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "description": "One command center for the local AI agents on this computer: discover them, run them, hand tasks over, and share a task board.",
   "exports": {
